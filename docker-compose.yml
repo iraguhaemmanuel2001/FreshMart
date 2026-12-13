@@ -1,0 +1,58 @@
+
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: freshmart-db
+    environment:
+      POSTGRES_DB: freshmart
+      POSTGRES_USER: freshmart
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-freshmart_dev_password}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./backend/sql/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U freshmart -d freshmart"]
+      interval: 5s
+      timeout: 5s
+      retries: 15
+    networks:
+      - freshmart-net
+    restart: unless-stopped
+
+  backend:
+    build: ./backend
+    container_name: freshmart-backend
+    environment:
+      NODE_ENV: production
+      PORT: 5000
+      DATABASE_URL: postgres://freshmart:${POSTGRES_PASSWORD:-freshmart_dev_password}@db:5432/freshmart
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:5000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - freshmart-net
+    restart: unless-stopped
+
+  frontend:
+    build: ./frontend
+    container_name: freshmart-frontend
+    ports:
+      - "3001:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+    networks:
+      - freshmart-net
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
+
+networks:
+  freshmart-net:
+    driver: bridge

@@ -1,0 +1,17 @@
+namespace: freshmart
+backend:
+  image: freshmart-backend:1.0
+  replicas: 2
+  port: 5000
+frontend:
+  image: freshmart-frontend:1.0
+  replicas: 2
+  service:
+    type: NodePort
+    port: 80
+    nodePort: 30080
+postgres:
+  image: postgres:16-alpine
+  database: freshmart
+  username: freshmart
+  password: freshmart_dev_password

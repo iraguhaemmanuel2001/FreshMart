@@ -1,0 +1,32 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: freshmart-backend
+  namespace: {{ .Values.namespace }}
+spec:
+  replicas: {{ .Values.backend.replicas }}
+  selector:
+    matchLabels: { app: freshmart-backend }
+  template:
+    metadata:
+      labels: { app: freshmart-backend }
+    spec:
+      containers:
+        - name: backend
+          image: {{ .Values.backend.image }}
+          imagePullPolicy: IfNotPresent
+          ports: [{ containerPort: {{ .Values.backend.port }} }]
+          env:
+            - name: PORT
+              value: {{ .Values.backend.port | quote }}
+            - name: DATABASE_URL
+              value: "postgres://{{ .Values.postgres.username }}:{{ .Values.postgres.password }}@freshmart-db:5432/{{ .Values.postgres.database }}"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: freshmart-backend
+  namespace: {{ .Values.namespace }}
+spec:
+  selector: { app: freshmart-backend }
+  ports: [{ port: {{ .Values.backend.port }}, targetPort: {{ .Values.backend.port }} }]
