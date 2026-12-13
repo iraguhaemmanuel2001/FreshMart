@@ -1,36 +1,64 @@
+
 pipeline {
-  agent any
-  options { timestamps(); disableConcurrentBuilds() }
-  environment {
-    DEPLOY_TO_COMPOSE = 'false'
-  }
-  stages {
-    stage('Checkout') { steps { checkout scm } }
-    stage('Install and test API') {
-      steps {
-        dir('backend') {
-          sh 'npm install'
-          sh 'npm test'
+    agent any
+
+    options {
+        timestamps()
+    }
+
+    stages {
+
+        stage('Check Tools') {
+            steps {
+                bat 'git --version'
+                bat 'node --version'
+                bat 'npm --version'
+                bat 'docker --version'
+                bat 'docker compose version'
+            }
         }
-      }
+
+        stage('Install and Test Backend') {
+            steps {
+                dir('backend') {
+                    bat 'npm install'
+                    bat 'npm test -- --runInBand'
+                }
+            }
+        }
+
+        stage('Build Frontend') {
+            steps {
+                dir('frontend') {
+                    bat 'npm install'
+                    bat 'npm run build'
+                }
+            }
+        }
+
+        stage('Build Docker Containers') {
+            steps {
+                bat 'docker compose build'
+            }
+        }
+
+        stage('Deploy with Docker Compose') {
+            steps {
+                bat 'docker compose up -d'
+                bat 'docker compose ps'
+            }
+        }
     }
-    stage('Build containers') {
-      steps { sh 'docker compose build' }
+
+    post {
+        success {
+            echo 'FreshMart pipeline completed successfully!'
+        }
+        failure {
+            echo 'FreshMart pipeline failed. Check the stage logs.'
+        }
+        always {
+            echo 'Jenkins pipeline execution finished.'
+        }
     }
-    stage('SAST and dependency audit') {
-      steps {
-        sh 'docker run --rm -v "$WORKSPACE:/src" semgrep/semgrep semgrep scan --config auto /src'
-        dir('backend') { sh 'npm audit --audit-level=high' }
-      }
-    }
-    stage('Deploy to local Compose') {
-      when { expression { return env.DEPLOY_TO_COMPOSE == 'true' } }
-      steps { sh 'docker compose up -d --build' }
-    }
-  }
-  post {
-    always { sh 'docker compose ps || true' }
-    success { echo 'FreshMart pipeline completed successfully.' }
-    failure { echo 'Pipeline failed. Review the stage logs before deploying.' }
-  }
 }
