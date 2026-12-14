@@ -1,5 +1,10 @@
 const request = require('supertest');
 const app = require('../../src/app');
+const pool = require('../../src/db');
+
+afterAll(async () => {
+  await pool.end();
+});
 
 describe('FreshMart API integration', () => {
   test('health endpoint responds with database status', async () => {

@@ -21,8 +21,20 @@ jobs:
       - name: Install API dependencies
         working-directory: backend
         run: npm install
+      - name: Start integration database
+        run: docker compose up -d db
+      - name: Wait for integration database
+        run: |
+          for i in {1..30}; do
+            docker compose exec -T db pg_isready -U freshmart -d freshmart && exit 0
+            sleep 2
+          done
+          docker compose logs db
+          exit 1
       - name: Run API tests
         working-directory: backend
+        env:
+          DATABASE_URL: postgres://freshmart:freshmart_dev_password@localhost:5433/freshmart
         run: npm test
       - name: Dependency audit
         working-directory: backend

@@ -6,6 +6,10 @@ pipeline {
         timestamps()
     }
 
+    parameters {
+        choice(name: 'DEPLOY_MODE', choices: ['Compose', 'Kubernetes', 'Helm', 'None'], description: 'Choose the local deployment target')
+    }
+
     environment {
         COMPOSE_COMMAND = 'C:\\ProgramData\\Docker\\cli-plugins\\docker-compose.exe'
     }
@@ -30,9 +34,14 @@ pipeline {
             steps {
                 echo 'Installing backend dependencies and running tests...'
 
-                dir('backend') {
-                    bat 'npm install'
-                    bat 'npm test -- --runInBand'
+                bat 'docker rm -f freshmart-db >nul 2>&1 || exit /b 0'
+                bat '"C:\\ProgramData\\Docker\\cli-plugins\\docker-compose.exe" up -d db'
+
+                withEnv(["DATABASE_URL=postgres://freshmart:freshmart_dev_password@localhost:5433/freshmart"]) {
+                    dir('backend') {
+                        bat 'npm install'
+                        bat 'npm test -- --runInBand'
+                    }
                 }
             }
         }
@@ -57,6 +66,7 @@ pipeline {
         }
 
         stage('Deploy with Docker Compose') {
+            when { environment name: 'DEPLOY_MODE', value: 'Compose' }
             steps {
                 echo 'Deploying FreshMart services...'
 
@@ -64,6 +74,40 @@ pipeline {
                 bat '"C:\\ProgramData\\Docker\\cli-plugins\\docker-compose.exe" up -d'
 
                 bat '"C:\\ProgramData\\Docker\\cli-plugins\\docker-compose.exe" ps'
+            }
+        }
+
+        stage('Deploy to Minikube') {
+            when { environment name: 'DEPLOY_MODE', value: 'Kubernetes' }
+            steps {
+                echo 'Building and deploying FreshMart to Kubernetes...'
+
+                bat 'minikube start --driver=docker'
+                bat 'docker build -t freshmart-backend:1.0 ./backend'
+                bat 'docker build -t freshmart-frontend:1.0 ./frontend'
+                bat 'minikube image load freshmart-backend:1.0'
+                bat 'minikube image load freshmart-frontend:1.0'
+                bat 'kubectl apply -f k8s/'
+                bat 'kubectl rollout status deployment/freshmart-backend -n freshmart --timeout=180s'
+                bat 'kubectl rollout status deployment/freshmart-frontend -n freshmart --timeout=180s'
+                bat 'kubectl get pods,services -n freshmart'
+            }
+        }
+
+        stage('Deploy with Helm') {
+            when { environment name: 'DEPLOY_MODE', value: 'Helm' }
+            steps {
+                echo 'Building and deploying FreshMart with Helm...'
+
+                bat 'minikube start --driver=docker'
+                bat 'docker build -t freshmart-backend:1.0 ./backend'
+                bat 'docker build -t freshmart-frontend:1.0 ./frontend'
+                bat 'minikube image load freshmart-backend:1.0'
+                bat 'minikube image load freshmart-frontend:1.0'
+                bat 'helm upgrade --install freshmart ./helm/freshmart --namespace freshmart --create-namespace'
+                bat 'kubectl rollout status deployment/freshmart-backend -n freshmart --timeout=180s'
+                bat 'kubectl rollout status deployment/freshmart-frontend -n freshmart --timeout=180s'
+                bat 'kubectl get pods,services -n freshmart'
             }
         }
     }

@@ -29,7 +29,7 @@ spec:
 apiVersion: v1
 kind: Service
 metadata:
-  name: freshmart-backend
+  name: backend
   namespace: freshmart
 spec:
   selector: { app: freshmart-backend }

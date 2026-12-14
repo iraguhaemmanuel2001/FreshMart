@@ -82,7 +82,7 @@ For the integration test, start the Compose database first:
 cd ..
 docker compose up -d db
 cd backend
-$env:DATABASE_URL="postgres://freshmart:freshmart_dev_password@localhost:5432/freshmart"
+$env:DATABASE_URL="postgres://freshmart:freshmart_dev_password@localhost:5433/freshmart"
 npm test
 ```
 The integration test uses the configured database. Do not point tests at production data.
@@ -114,9 +114,12 @@ git push origin v1.0.0
 4. For container publishing, add repository Actions secrets `GHCR_TOKEN` (a GitHub token with package write permission) and `GHCR_USER` (your GitHub username). The workflow publishes images to GitHub Container Registry when a version tag is pushed.
 
 ## Task 7 — Jenkins automated deployment
-The Jenkinsfile includes an optional deployment stage controlled by `DEPLOY_TO_COMPOSE`.
-- Set it to `true` in the Jenkins job environment only after configuring a Docker-capable Jenkins agent.
-- The deployment stage runs `docker compose up -d --build`.
+The Jenkinsfile includes a `DEPLOY_MODE` build parameter:
+- `Compose`: deploy through Docker Compose.
+- `Kubernetes`: build images and apply `k8s/`.
+- `Helm`: build images and install or upgrade the Helm chart.
+- `None`: build and test without deployment.
+- The Jenkins agent must have Docker; Kubernetes and Helm modes also require `minikube`, `kubectl`, and `helm`.
 - For a real branch rollout, use a staging environment, backups, health checks and a controlled rolling deployment window. Do not deploy directly to live cashier terminals without operational testing.
 
 ## Task 8 — Deploy to Minikube
