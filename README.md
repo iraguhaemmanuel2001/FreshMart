@@ -66,7 +66,7 @@ docker compose down
 5. Configure credentials if the repository is private.
 6. Run **Build Now**. The pipeline checks out, installs, builds, tests and scans the project.
 
-The Jenkinsfile uses the Docker CLI. If your Jenkins executor is a Linux agent, use a Linux Docker-capable agent instead of the Windows service.
+The Jenkinsfile supports either the Docker Compose v2 plugin (`docker compose`) or the standalone `docker-compose.exe`; ensure one is installed and available on the Jenkins service account's `PATH`. If your Jenkins executor is a Linux agent, use a Linux Docker-capable agent instead of the Windows service.
 
 ## Task 4 — Unit and integration tests
 Backend tests:
@@ -171,3 +171,4 @@ This starter does not implement user login, role-based authorization, payment pr
 - Frontend cannot reach API: Vite dev proxy is not used in the production Nginx container; the frontend uses `/api` and Nginx proxies to `backend`.
 - Minikube image pull errors: ensure the image tags in manifests match the tags built into Minikube and use `imagePullPolicy: IfNotPresent`.
 - Jenkins cannot access Docker: verify Docker Desktop is running and Jenkins agent identity has Docker access.
+- Jenkins reports `docker: unknown command: docker compose`: install the Docker Compose v2 plugin or make `docker-compose.exe` available on the Jenkins service account's `PATH`.

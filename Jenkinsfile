@@ -60,6 +60,7 @@ pipeline {
             steps {
                 echo 'Deploying FreshMart services...'
 
+                bat 'docker rm -f freshmart-db freshmart-backend freshmart-frontend >nul 2>&1 || exit /b 0'
                 bat '"C:\\ProgramData\\Docker\\cli-plugins\\docker-compose.exe" up -d'
 
                 bat '"C:\\ProgramData\\Docker\\cli-plugins\\docker-compose.exe" ps'
