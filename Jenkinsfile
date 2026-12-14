@@ -25,6 +25,24 @@ pipeline {
             }
         }
 
+
+        stage('Initialize Git Submodules') {
+            steps {
+                echo 'Downloading FreshMart backend submodule...'
+
+                bat 'git submodule sync --recursive'
+                bat 'git submodule update --init --recursive'
+
+                bat '''
+                    if not exist "backend\\package.json" (
+                        echo ERROR: backend\\package.json is still missing.
+                        exit /b 1
+                    )
+                    echo SUCCESS: Backend package.json found.
+                '''
+            }
+        }
+
         stage('Install and Test Backend') {
             steps {
                 echo 'Installing backend dependencies and running tests...'
