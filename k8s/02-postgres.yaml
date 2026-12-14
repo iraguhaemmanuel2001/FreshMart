@@ -23,13 +23,21 @@ spec:
           volumeMounts:
             - name: db-data
               mountPath: /var/lib/postgresql/data
+            - name: db-init
+              mountPath: /docker-entrypoint-initdb.d/01-init.sql
+              subPath: init.sql
+              readOnly: true
           readinessProbe:
             exec: { command: ["sh", "-c", "pg_isready -U freshmart -d freshmart"] }
             initialDelaySeconds: 5
             periodSeconds: 5
       volumes:
         - name: db-data
-          emptyDir: {}
+          persistentVolumeClaim:
+            claimName: freshmart-db-data
+        - name: db-init
+          configMap:
+            name: freshmart-db-init
 ---
 apiVersion: v1
 kind: Service

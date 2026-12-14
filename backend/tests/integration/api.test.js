@@ -7,15 +7,19 @@ afterAll(async () => {
 });
 
 describe('FreshMart API integration', () => {
-  test('health endpoint responds with database status', async () => {
+  test('health endpoint confirms the database is available', async () => {
     const response = await request(app).get('/api/health');
-    expect([200, 503]).toContain(response.status);
-    expect(response.body).toHaveProperty('status');
+    expect(response.status).toBe(200);
+    expect(response.body).toEqual(expect.objectContaining({
+      status: 'ok',
+      database: 'connected'
+    }));
   });
 
-  test('products endpoint returns an array when database is available', async () => {
+  test('products endpoint returns the seeded database data', async () => {
     const response = await request(app).get('/api/products');
-    if (response.status === 200) expect(Array.isArray(response.body)).toBe(true);
-    else expect(response.status).toBe(500);
+    expect(response.status).toBe(200);
+    expect(Array.isArray(response.body)).toBe(true);
+    expect(response.body.some((product) => product.sku === 'FM001')).toBe(true);
   });
 });

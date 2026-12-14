@@ -36,6 +36,17 @@ pipeline {
 
                 bat 'docker rm -f freshmart-db >nul 2>&1 || exit /b 0'
                 bat '"C:\\ProgramData\\Docker\\cli-plugins\\docker-compose.exe" up -d db'
+                script {
+                    timeout(time: 2, unit: 'MINUTES') {
+                        waitUntil {
+                            def ready = bat(returnStatus: true, script: '"C:\\ProgramData\\Docker\\cli-plugins\\docker-compose.exe" exec -T db pg_isready -U freshmart -d freshmart >nul 2>&1')
+                            if (ready != 0) {
+                                sleep(time: 2, unit: 'SECONDS')
+                            }
+                            return ready == 0
+                        }
+                    }
+                }
 
                 withEnv(["DATABASE_URL=postgres://freshmart:freshmart_dev_password@localhost:5433/freshmart"]) {
                     dir('backend') {

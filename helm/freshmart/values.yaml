@@ -15,3 +15,5 @@ postgres:
   database: freshmart
   username: freshmart
   password: freshmart_dev_password
+  storage: 1Gi
+  storageClassName: ""
